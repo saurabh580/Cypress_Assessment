@@ -1,13 +1,21 @@
 {
-  "name": "cypressautomation",
+  "name": "cypress-e2e-framework",
   "version": "1.0.0",
-  "main": "index.js",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "cypress run",
+    "test:open": "cypress open",
+    "test:headed": "cypress run --headed --browser chrome",
+    "test:smoke": "cypress run --spec 'cypress/e2e/**/*.smoke.cy.js'",
+    "test:auth": "cypress run --spec 'cypress/e2e/authentication.smoke.cy.js'",
+    "test:api": "cypress run --spec 'cypress/e2e/api/**/*.cy.js'",
+    "test:external": "RUN_EXTERNAL=true cypress run --spec 'cypress/e2e/PRs.cy.js'",
+    "test:staging": "TEST_ENV=staging cypress run",
+    "verify": "cypress verify"
   },
   "author": "saurabh",
   "license": "ISC",
-  "description": "",
+  "description": "Scalable Cypress end-to-end test framework.",
   "devDependencies": {
     "cypress": "^15.6.0",
     "dotenv": "^17.2.3"

@@ -1,24 +1,50 @@
-require('dotenv').config();
-import { writeFileSync } from 'fs';
-const envArg = process.env.ENV || 'production';
+const { defineConfig } = require('cypress');
+const { mkdirSync, writeFileSync } = require('node:fs');
+const { join, basename } = require('node:path');
 
-const envMap = {
+require('dotenv').config();
+
+const environment = process.env.TEST_ENV ?? process.env.ENV ?? 'production';
+const baseUrls = {
   local: process.env.LOCAL_URL,
   staging: process.env.STAGING_URL,
-  production: process.env.PRODUCTION_URL
+  production: process.env.PRODUCTION_URL,
 };
+const baseUrl = process.env.BASE_URL ?? baseUrls[environment];
 
-const baseUrl = envMap[envArg] || envMap['production'];
+if (!baseUrl) {
+  throw new Error(`No base URL configured for TEST_ENV=${environment}. Set BASE_URL or configure the environment URL.`);
+}
 
-export const e2e = {
-  baseUrl,
-  setupNodeEvents(on, config) {
-    // Custom task to write CSV files (Node side)
-    on('task', {
-      writeCSV({ filename, content }) {
-        writeFileSync(filename, content);
-        return null; 
-      }
-    });
-  }
-};
+module.exports = defineConfig({
+  e2e: {
+    baseUrl,
+    specPattern: 'cypress/e2e/**/*.cy.js',
+    supportFile: 'cypress/support/e2e.js',
+    screenshotsFolder: 'cypress/artifacts/screenshots',
+    videosFolder: 'cypress/artifacts/videos',
+    downloadsFolder: 'cypress/artifacts/downloads',
+    video: true,
+    screenshotOnRunFailure: true,
+    retries: { runMode: 2, openMode: 0 },
+    defaultCommandTimeout: 8_000,
+    requestTimeout: 15_000,
+    pageLoadTimeout: 30_000,
+    setupNodeEvents(on, config) {
+      on('task', {
+        writeCsvReport({ filename, content }) {
+          const reportDirectory = join(config.projectRoot, 'artifacts', 'reports');
+          mkdirSync(reportDirectory, { recursive: true });
+          writeFileSync(join(reportDirectory, basename(filename)), content, 'utf8');
+          return null;
+        },
+      });
+      return config;
+    },
+  },
+  env: {
+    apiBaseUrl: process.env.API_BASE_URL,
+    runExternal: process.env.RUN_EXTERNAL === 'true',
+    githubRepository: process.env.GITHUB_REPOSITORY,
+  },
+});

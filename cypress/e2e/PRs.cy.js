@@ -1,14 +1,16 @@
-describe('GitHub Pull Request Report', () => {
-  it('should fetch open PRs and save them as a CSV file', () => {
-    cy.request('https://api.github.com/repos/appwrite/appwrite/pulls').then((response) => {
-        // Defining how the file will be edited
-      const csvRows = response.body.map(pr =>
-        `"${pr.title}","${pr.created_at}","${pr.user.login}"`);
+describe('GitHub pull-request report', () => {
+  it('exports open pull requests when explicitly enabled', function () {
+    if (!Cypress.env('runExternal') || !Cypress.env('githubRepository')) this.skip();
 
-      const csvContent = 'Title,Created At,Author\n' + csvRows.join('\n');
-
-      // Call to write the file
-      cy.task('writeCSV', { filename: 'open_prs.csv', content: csvContent });
+    cy.request({
+      url: `https://api.github.com/repos/${Cypress.env('githubRepository')}/pulls`,
+      qs: { state: 'open', per_page: 100 },
+      headers: { Accept: 'application/vnd.github+json' },
+    }).then(({ status, body }) => {
+      expect(status).to.eq(200);
+      const escape = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+      const rows = body.map((pr) => [escape(pr.title), escape(pr.created_at), escape(pr.user.login)].join(','));
+      cy.task('writeCsvReport', { filename: 'open_prs.csv', content: `Title,Created At,Author\n${rows.join('\n')}\n` });
     });
   });
 });

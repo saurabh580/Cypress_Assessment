@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+cypress/artifacts/
+cypress/screenshots/
+cypress/videos/
+artifacts/
+*.DS_Store
